@@ -60,10 +60,10 @@ public final class ApplicationMapper {
     }
 
     private static ReferenceResponse toReference(Category category) {
-        return new ReferenceResponse(category.getId(), category.getName());
+        return new ReferenceResponse(category.getCode(), category.getName());
     }
 
     private static ReferenceResponse toReference(CostCenter costCenter) {
-        return new ReferenceResponse(costCenter.getId(), costCenter.getCode() + " - " + costCenter.getName());
+        return new ReferenceResponse(costCenter.getCode(), costCenter.getName());
     }
 }

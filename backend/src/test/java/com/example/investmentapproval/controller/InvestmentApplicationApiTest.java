@@ -27,9 +27,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** End-to-end behaviour through HTTP: security, validation, approval rules, persistence and events. */
 class InvestmentApplicationApiTest extends IntegrationTest {
 
-    private static final long CATEGORY_IT = 1;
-    private static final long COST_CENTER_IT_WORKPLACE = 101;
-    private static final long COST_CENTER_SOFTWARE_LICENSES = 201;
+    private static final String CATEGORY_IT = "IT";
+    private static final String COST_CENTER_IT_WORKPLACE = "IT-100";
+    private static final String COST_CENTER_SOFTWARE_LICENSES = "SW-100";
 
     @Autowired
     MockMvc mvc;
@@ -50,8 +50,11 @@ class InvestmentApplicationApiTest extends IntegrationTest {
                     .andExpect(jsonPath("$.requiredApprovals").value(3))
                     .andExpect(jsonPath("$.approvalCount").value(0))
                     .andExpect(jsonPath("$.requester").value("alice"))
+                    .andExpect(jsonPath("$.amount").value(2500.00))
+                    .andExpect(jsonPath("$.category.code").value("IT"))
                     .andExpect(jsonPath("$.category.name").value("IT Equipment"))
-                    .andExpect(jsonPath("$.costCenter.name").value("IT-100 - Workplace IT"))
+                    .andExpect(jsonPath("$.costCenter.code").value("IT-100"))
+                    .andExpect(jsonPath("$.costCenter.name").value("Workplace IT"))
                     .andExpect(jsonPath("$.decisions", hasSize(0)))
                     .andExpect(jsonPath("$.finalizedAt").value(nullValue()));
         }
@@ -60,19 +63,26 @@ class InvestmentApplicationApiTest extends IntegrationTest {
         void costCenterMustBelongToSelectedCategory() throws Exception {
             String body = """
                     {"title":"Laptops","description":"Refresh","amount":100,"currency":"EUR",
-                     "categoryId":%d,"costCenterId":%d}""".formatted(CATEGORY_IT, COST_CENTER_SOFTWARE_LICENSES);
+                     "categoryCode":"%s","costCenterCode":"%s"}""".formatted(CATEGORY_IT, COST_CENTER_SOFTWARE_LICENSES);
 
             create("alice", body)
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.errors.costCenterId").value(
-                            "Cost center SW-100 does not belong to the selected category"));
+                    .andExpect(jsonPath("$.errors.costCenterCode").value(
+                            "Cost center SW-100 does not belong to category IT"));
+        }
+
+        @Test
+        void unknownCostCenterIsRejected() throws Exception {
+            create("alice", validBody("100").replace("IT-100", "XX-999"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.costCenterCode").value("Unknown cost center XX-999"));
         }
 
         @Test
         void invalidFieldsAreReportedTogether() throws Exception {
             String body = """
                     {"title":"  ","description":"Refresh","amount":0,"currency":"eur",
-                     "categoryId":1,"costCenterId":101}""";
+                     "categoryCode":"IT","costCenterCode":"IT-100"}""";
 
             create("alice", body)
                     .andExpect(status().isBadRequest())
@@ -172,6 +182,7 @@ class InvestmentApplicationApiTest extends IntegrationTest {
             assertThat(event.getAggregateId()).isEqualTo(id);
             assertThat(JsonPath.<String>read(event.getPayload(), "$.requester")).isEqualTo("alice");
             assertThat(JsonPath.<String>read(event.getPayload(), "$.status")).isEqualTo("APPROVED");
+            assertThat(JsonPath.<String>read(event.getPayload(), "$.costCenterCode")).isEqualTo("IT-100");
             assertThat(JsonPath.<String>read(event.getPayload(), "$.eventId")).isEqualTo(event.getId().toString());
         }
 
@@ -309,7 +320,7 @@ class InvestmentApplicationApiTest extends IntegrationTest {
             mvc.perform(get("/api/v1/catalog").with(httpBasic("alice", "secret")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.categories", hasSize(4)))
-                    .andExpect(jsonPath("$.categories[?(@.id == 1)].costCenters[*].code")
+                    .andExpect(jsonPath("$.categories[?(@.code == 'IT')].costCenters[*].code")
                             .value(containsInAnyOrder("IT-100", "IT-200")))
                     .andExpect(jsonPath("$.currencies[0]").value("EUR"));
         }
@@ -320,7 +331,7 @@ class InvestmentApplicationApiTest extends IntegrationTest {
     private static String validBody(String amount) {
         return """
                 {"title":"New laptops","description":"Replacement of 5-year-old devices","amount":%s,
-                 "currency":"EUR","categoryId":%d,"costCenterId":%d}"""
+                 "currency":"EUR","categoryCode":"%s","costCenterCode":"%s"}"""
                 .formatted(amount, CATEGORY_IT, COST_CENTER_IT_WORKPLACE);
     }
 

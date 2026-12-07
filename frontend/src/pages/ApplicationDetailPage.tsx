@@ -51,7 +51,9 @@ export function ApplicationDetailPage() {
               </div>
               <div>
                 <dt>Cost center</dt>
-                <dd>{application.costCenter.name}</dd>
+                <dd>
+                  {application.costCenter.code} – {application.costCenter.name}
+                </dd>
               </div>
               <div>
                 <dt>Approvals</dt>

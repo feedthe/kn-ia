@@ -21,6 +21,6 @@ public record CreateApplicationRequest(
         @Digits(integer = 13, fraction = 2, message = "must have at most 13 integer digits and 2 decimals")
         BigDecimal amount,
         @NotNull @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter ISO 4217 code") String currency,
-        @NotNull Long categoryId,
-        @NotNull Long costCenterId) {
+        @NotBlank @Size(max = 20) String categoryCode,
+        @NotBlank @Size(max = 20) String costCenterCode) {
 }

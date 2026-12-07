@@ -19,6 +19,8 @@ public record ApplicationFinalizedEvent(
         ApplicationStatus status,
         BigDecimal amount,
         String currency,
+        String categoryCode,
+        String costCenterCode,
         Instant finalizedAt) {
 
     public static final String APPROVED = "investment-application.approved";

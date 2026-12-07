@@ -24,10 +24,10 @@ public class CatalogService {
     public CatalogResponse getCatalog() {
         var categoryResponses = categories.findAllByOrderByNameAsc().stream()
                 .map(category -> new CategoryResponse(
-                        category.getId(),
+                        category.getCode(),
                         category.getName(),
                         category.getCostCenters().stream()
-                                .map(cc -> new CostCenterResponse(cc.getId(), cc.getCode(), cc.getName()))
+                                .map(cc -> new CostCenterResponse(cc.getCode(), cc.getName()))
                                 .toList()))
                 .toList();
         return new CatalogResponse(categoryResponses, properties.supportedCurrencies());

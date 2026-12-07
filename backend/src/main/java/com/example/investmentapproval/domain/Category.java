@@ -18,6 +18,10 @@ public class Category {
     @Id
     private Long id;
 
+    /** Stable business key used by the API, e.g. "IT". */
+    @Column(nullable = false, unique = true, length = 20)
+    private String code;
+
     @Column(nullable = false, unique = true, length = 100)
     private String name;
 
@@ -30,6 +34,10 @@ public class Category {
 
     public Long getId() {
         return id;
+    }
+
+    public String getCode() {
+        return code;
     }
 
     public String getName() {

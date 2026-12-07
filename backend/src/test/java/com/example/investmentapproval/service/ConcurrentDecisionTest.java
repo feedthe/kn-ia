@@ -35,7 +35,7 @@ class ConcurrentDecisionTest extends IntegrationTest {
     @Test
     void concurrentApprovalsFinalizeExactlyOnce() throws Exception {
         long id = service.create(
-                new CreateApplicationRequest("Forklift", "Warehouse", new BigDecimal("1500"), "EUR", 3L, 302L),
+                new CreateApplicationRequest("Forklift", "Warehouse", new BigDecimal("1500"), "EUR", "FACILITIES", "FC-200"),
                 new CurrentUser("alice", Set.of(Roles.REQUESTER))).id(); // needs 2 approvals
 
         List<String> approvers = List.of("carol", "dave", "erin");

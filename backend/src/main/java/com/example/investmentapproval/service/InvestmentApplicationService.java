@@ -73,11 +73,12 @@ public class InvestmentApplicationService {
         if (!properties.supportedCurrencies().contains(request.currency())) {
             throw new InvalidRequestException("currency", "Currency " + request.currency() + " is not supported");
         }
-        CostCenter costCenter = costCenters.findById(request.costCenterId())
-                .orElseThrow(() -> new InvalidRequestException("costCenterId", "Unknown cost center"));
-        if (!costCenter.belongsTo(request.categoryId())) {
-            throw new InvalidRequestException("costCenterId",
-                    "Cost center " + costCenter.getCode() + " does not belong to the selected category");
+        CostCenter costCenter = costCenters.findByCode(request.costCenterCode())
+                .orElseThrow(() -> new InvalidRequestException("costCenterCode",
+                        "Unknown cost center " + request.costCenterCode()));
+        if (!costCenter.belongsTo(request.categoryCode())) {
+            throw new InvalidRequestException("costCenterCode",
+                    "Cost center " + costCenter.getCode() + " does not belong to category " + request.categoryCode());
         }
 
         InvestmentApplication application = applications.save(new InvestmentApplication(

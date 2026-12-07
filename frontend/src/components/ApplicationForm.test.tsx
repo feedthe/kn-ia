@@ -7,13 +7,13 @@ import { ApplicationForm } from './ApplicationForm';
 const catalog: Catalog = {
   currencies: ['EUR', 'USD'],
   categories: [
-    { id: 1, name: 'IT Equipment', costCenters: [{ id: 101, code: 'IT-100', name: 'Workplace IT' }] },
+    { code: 'IT', name: 'IT Equipment', costCenters: [{ code: 'IT-100', name: 'Workplace IT' }] },
     {
-      id: 2,
+      code: 'SOFTWARE',
       name: 'Software',
       costCenters: [
-        { id: 201, code: 'SW-100', name: 'Licenses' },
-        { id: 202, code: 'SW-200', name: 'Cloud Services' },
+        { code: 'SW-100', name: 'Licenses' },
+        { code: 'SW-200', name: 'Cloud Services' },
       ],
     },
   ],
@@ -30,7 +30,7 @@ describe('ApplicationForm', () => {
     const options = within(costCenter).getAllByRole('option').map((o) => o.textContent);
     expect(options).toEqual(['Select…', 'SW-100 – Licenses', 'SW-200 – Cloud Services']);
 
-    await user.selectOptions(costCenter, '202');
+    await user.selectOptions(costCenter, 'SW-200');
     await user.selectOptions(screen.getByLabelText('Category'), 'IT Equipment');
     expect(costCenter).toHaveValue('');
   });
@@ -65,7 +65,7 @@ describe('ApplicationForm', () => {
     await user.type(screen.getByLabelText('Amount'), '1200.50');
     await user.selectOptions(screen.getByLabelText('Currency'), 'USD');
     await user.selectOptions(screen.getByLabelText('Category'), 'Software');
-    await user.selectOptions(screen.getByLabelText('Cost center'), '201');
+    await user.selectOptions(screen.getByLabelText('Cost center'), 'SW-100');
     await user.click(screen.getByRole('button', { name: 'Submit application' }));
 
     expect(onSubmit).toHaveBeenCalledWith({
@@ -73,8 +73,8 @@ describe('ApplicationForm', () => {
       description: 'For the design team',
       amount: 1200.5,
       currency: 'USD',
-      categoryId: 2,
-      costCenterId: 201,
+      categoryCode: 'SOFTWARE',
+      costCenterCode: 'SW-100',
     });
   });
 
@@ -83,9 +83,9 @@ describe('ApplicationForm', () => {
       <ApplicationForm
         catalog={catalog}
         onSubmit={vi.fn()}
-        serverErrors={{ costCenterId: 'Cost center SW-100 does not belong to the selected category' }}
+        serverErrors={{ costCenterCode: 'Cost center SW-100 does not belong to category IT' }}
       />,
     );
-    expect(screen.getByText('Cost center SW-100 does not belong to the selected category')).toBeInTheDocument();
+    expect(screen.getByText('Cost center SW-100 does not belong to category IT')).toBeInTheDocument();
   });
 });

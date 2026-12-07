@@ -15,8 +15,8 @@ interface FormState {
   description: string;
   amount: string;
   currency: string;
-  categoryId: string;
-  costCenterId: string;
+  categoryCode: string;
+  costCenterCode: string;
 }
 
 /**
@@ -29,12 +29,12 @@ export function ApplicationForm({ catalog, onSubmit, submitting = false, serverE
     description: '',
     amount: '',
     currency: catalog.currencies[0] ?? '',
-    categoryId: '',
-    costCenterId: '',
+    categoryCode: '',
+    costCenterCode: '',
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const costCenters = catalog.categories.find((c) => String(c.id) === form.categoryId)?.costCenters ?? [];
+  const costCenters = catalog.categories.find((c) => c.code === form.categoryCode)?.costCenters ?? [];
   const approvals = requiredApprovals(Number(form.amount));
   const allErrors = { ...serverErrors, ...errors };
 
@@ -43,7 +43,7 @@ export function ApplicationForm({ catalog, onSubmit, submitting = false, serverE
       ...current,
       [field]: value,
       // A cost center only makes sense inside its category, so changing the category resets it.
-      ...(field === 'categoryId' ? { costCenterId: '' } : {}),
+      ...(field === 'categoryCode' ? { costCenterCode: '' } : {}),
     }));
     setErrors((current) => ({ ...current, [field]: '' }));
   }
@@ -55,8 +55,8 @@ export function ApplicationForm({ catalog, onSubmit, submitting = false, serverE
     const amount = Number(form.amount);
     if (!form.amount || !Number.isFinite(amount) || amount < 0.01) found.amount = 'Enter an amount of at least 0.01';
     else if (!/^\d+(\.\d{1,2})?$/.test(form.amount)) found.amount = 'Use at most 2 decimals';
-    if (!form.categoryId) found.categoryId = 'Choose a category';
-    if (!form.costCenterId) found.costCenterId = 'Choose a cost center';
+    if (!form.categoryCode) found.categoryCode = 'Choose a category';
+    if (!form.costCenterCode) found.costCenterCode = 'Choose a cost center';
     return found;
   }
 
@@ -70,8 +70,8 @@ export function ApplicationForm({ catalog, onSubmit, submitting = false, serverE
       description: form.description.trim(),
       amount: Number(form.amount),
       currency: form.currency,
-      categoryId: Number(form.categoryId),
-      costCenterId: Number(form.costCenterId),
+      categoryCode: form.categoryCode,
+      costCenterCode: form.costCenterCode,
     });
   }
 
@@ -117,26 +117,26 @@ export function ApplicationForm({ catalog, onSubmit, submitting = false, serverE
       </p>
 
       <div className="form-row">
-        <Field label="Category" htmlFor="category" error={allErrors.categoryId}>
-          <select id="category" value={form.categoryId} onChange={(e) => update('categoryId', e.target.value)}>
+        <Field label="Category" htmlFor="category" error={allErrors.categoryCode}>
+          <select id="category" value={form.categoryCode} onChange={(e) => update('categoryCode', e.target.value)}>
             <option value="">Select…</option>
             {catalog.categories.map((category) => (
-              <option key={category.id} value={category.id}>
+              <option key={category.code} value={category.code}>
                 {category.name}
               </option>
             ))}
           </select>
         </Field>
-        <Field label="Cost center" htmlFor="costCenter" error={allErrors.costCenterId}>
+        <Field label="Cost center" htmlFor="costCenter" error={allErrors.costCenterCode}>
           <select
             id="costCenter"
-            value={form.costCenterId}
-            disabled={!form.categoryId}
-            onChange={(e) => update('costCenterId', e.target.value)}
+            value={form.costCenterCode}
+            disabled={!form.categoryCode}
+            onChange={(e) => update('costCenterCode', e.target.value)}
           >
-            <option value="">{form.categoryId ? 'Select…' : 'Choose a category first'}</option>
+            <option value="">{form.categoryCode ? 'Select…' : 'Choose a category first'}</option>
             {costCenters.map((costCenter) => (
-              <option key={costCenter.id} value={costCenter.id}>
+              <option key={costCenter.code} value={costCenter.code}>
                 {costCenter.code} – {costCenter.name}
               </option>
             ))}

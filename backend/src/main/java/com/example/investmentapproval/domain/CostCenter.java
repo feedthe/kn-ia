@@ -29,8 +29,8 @@ public class CostCenter {
     protected CostCenter() {
     }
 
-    public boolean belongsTo(long categoryId) {
-        return category.getId() == categoryId;
+    public boolean belongsTo(String categoryCode) {
+        return category.getCode().equals(categoryCode);
     }
 
     public Long getId() {

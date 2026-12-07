@@ -39,6 +39,8 @@ public class OutboxWriter {
                 application.getStatus(),
                 application.getAmount(),
                 application.getCurrency(),
+                application.getCategory().getCode(),
+                application.getCostCenter().getCode(),
                 application.getFinalizedAt());
 
         repository.save(new OutboxEvent(eventId, eventType, application.getId(),

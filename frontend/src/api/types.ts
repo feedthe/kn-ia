@@ -9,8 +9,9 @@ export interface CurrentUser {
   roles: Role[];
 }
 
+/** A category or cost center, identified by its business code (e.g. "IT", "IT-100"). */
 export interface Reference {
-  id: number;
+  code: string;
   name: string;
 }
 
@@ -51,13 +52,12 @@ export interface Page<T> {
 }
 
 export interface CostCenter {
-  id: number;
   code: string;
   name: string;
 }
 
 export interface Category {
-  id: number;
+  code: string;
   name: string;
   costCenters: CostCenter[];
 }
@@ -72,8 +72,8 @@ export interface CreateApplicationRequest {
   description: string;
   amount: number;
   currency: string;
-  categoryId: number;
-  costCenterId: number;
+  categoryCode: string;
+  costCenterCode: string;
 }
 
 export interface DecisionRequest {
