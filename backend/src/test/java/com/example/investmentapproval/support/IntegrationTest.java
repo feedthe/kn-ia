@@ -11,8 +11,12 @@ import org.springframework.test.context.ActiveProfiles;
 /**
  * Base class for integration tests. All subclasses share one Spring context and one PostgreSQL
  * container. Each test starts with empty tables (reference data from Flyway is kept).
+ *
+ * <p>A real server runs on a random port (never a fixed one, so tests work while the app runs
+ * locally). Most tests use MockMvc. Tests that need real servlet behaviour, like error page
+ * forwarding, call the server over HTTP.
  */
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)

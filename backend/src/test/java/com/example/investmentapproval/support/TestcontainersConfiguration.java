@@ -24,4 +24,9 @@ public class TestcontainersConfiguration {
     RecordingEventPublisher recordingEventPublisher() {
         return new RecordingEventPublisher();
     }
+
+    @Bean
+    FailingEndpoint failingEndpoint() {
+        return new FailingEndpoint();
+    }
 }
