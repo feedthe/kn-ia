@@ -218,7 +218,14 @@ a:hover {
   gap: 1rem;
 }
 
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .field {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;

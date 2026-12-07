@@ -20,6 +20,8 @@ Requires only Docker.
 docker compose up --build
 ```
 
+If a port is already taken, change the host ports: `FRONTEND_PORT=3001 BACKEND_PORT=18080 DB_PORT=15432 docker compose up --build`.
+
 | What                         | URL                                          |
 |------------------------------|----------------------------------------------|
 | Web UI                       | http://localhost:3000                        |
@@ -45,14 +47,14 @@ A quick tour: log in as `alice` and create an IA of 1,500 (it needs 2 approvals)
 
 ```bash
 curl -u alice:password -H 'Content-Type: application/json' \
-  -d '{"title":"Laptops","description":"Refresh","amount":1500,"currency":"EUR","categoryId":1,"costCenterId":101}' \
-  http://localhost:8080/api/applications
+  -d '{"title":"Laptops","description":"Refresh","amount":1500,"currency":"EUR","categoryCode":"IT","costCenterCode":"IT-100"}' \
+  http://localhost:8080/api/v1/applications
 
 curl -u carol:password -H 'Content-Type: application/json' \
   -d '{"decision":"APPROVE","comment":"Within budget"}' \
-  http://localhost:8080/api/applications/1/decisions
+  http://localhost:8080/api/v1/applications/1/decisions
 
-curl -u carol:password 'http://localhost:8080/api/applications?status=PENDING&page=0&size=20'
+curl -u carol:password 'http://localhost:8080/api/v1/applications?status=PENDING&page=0&size=20'
 ```
 
 ---
@@ -78,7 +80,7 @@ npm run dev
 ### Tests
 
 ```bash
-cd backend && ./mvnw verify     # 46 tests. Docker must be running (Testcontainers starts PostgreSQL).
+cd backend && ./mvnw verify     # 49 tests. Docker must be running (Testcontainers starts PostgreSQL).
 cd frontend && npm test         # 12 tests (Vitest + Testing Library)
 cd frontend && npm run build    # type-check + production build
 ```
@@ -91,6 +93,7 @@ What the tests cover:
 | `InvestmentApplicationTest` | unit | The state machine: pending until the last approval, one rejection is final, no deciding on your own IA, no deciding twice, no decisions after a final status. |
 | `InvestmentApplicationApiTest` | integration (HTTP + PostgreSQL) | Authentication (401, no browser login pop-up), role rules (403), validation errors per field, cost center must match category, visibility (requesters see only their own IAs, 404 for others), filtering and paging, the full approve and reject flows, exactly one outbox event per final status, and the event surviving a broker outage. |
 | `ConcurrentDecisionTest` | integration | Three approvers approve an IA that needs 2 approvals at the same moment. Exactly 2 succeed, 1 gets a conflict, and exactly 1 event is created. *If you remove the row lock, this test fails: all 3 decisions are stored.* |
+| `ErrorHandlingTest` | integration (real HTTP server) | An unexpected exception reaches the client as `500` with no exception details, not as `403`. MockMvc skips the servlet's error forward, so this test calls a real server on a random port. |
 | `ApplicationForm.test.tsx` | component | Cost centers are filtered by category and reset when the category changes, the approvals preview, client-side validation, the submitted payload, and server field errors. |
 
 ---
@@ -117,7 +120,7 @@ place and lets them be unit tested without Spring.
 ### Request flow for a decision
 
 ```
-POST /api/applications/{id}/decisions
+POST /api/v1/applications/{id}/decisions
   → Spring Security: Basic auth, then @PreAuthorize("hasRole('APPROVER')")
   → InvestmentApplicationService.decide()                     [one transaction]
       → repository.findByIdForUpdate(id)                      SELECT ... FOR UPDATE (serializes decisions on this IA)
@@ -137,20 +140,21 @@ Errors use `application/problem+json` (RFC 9457). Validation errors include an `
 
 | Method & path | Who | Description |
 |---|---|---|
-| `POST /api/applications` | REQUESTER | Create an IA. The caller is the requester. Returns `201` with a `Location` header. |
-| `GET /api/applications?status=&page=&size=` | any user | Newest first. `status` is optional. `size` is 1 to 100 (default 20). Approvers see all IAs, requesters only their own. |
-| `GET /api/applications/{id}` | any user | One IA with its decision history. `404` if it does not exist **or** you may not see it. |
-| `POST /api/applications/{id}/decisions` | APPROVER | Body `{"decision":"APPROVE"\|"REJECT","comment":"..."}`. `403` on your own IA. `409` if the IA is already final or you already decided. |
-| `GET /api/catalog` | any user | Categories with their cost centers, and supported currencies. |
-| `GET /api/me` | any user | Username and roles. The UI uses it to check credentials at login. |
+| `POST /api/v1/applications` | REQUESTER | Create an IA. Body: title, description, amount, currency, `categoryCode`, `costCenterCode` (e.g. `"IT"`, `"IT-100"`). The caller is the requester. Returns `201` with a `Location` header. |
+| `GET /api/v1/applications?status=&page=&size=` | any user | Newest first. `status` is optional. `size` is 1 to 100 (default 20). Approvers see all IAs, requesters only their own. |
+| `GET /api/v1/applications/{id}` | any user | One IA with its decision history. `404` if it does not exist **or** you may not see it. |
+| `POST /api/v1/applications/{id}/decisions` | APPROVER | Body `{"decision":"APPROVE"\|"REJECT","comment":"..."}`. `403` on your own IA. `409` if the IA is already final or you already decided. |
+| `GET /api/v1/catalog` | any user | Categories with their cost centers (by code), and supported currencies. |
+| `GET /api/v1/me` | any user | Username and roles. The UI uses it to check credentials at login. |
 
+The API is versioned in the path (`/api/v1`), so a future incompatible change can be added as `/api/v2` without breaking existing clients.
 Responses include `canDecide` (whether the current user may decide now), so the UI never has to repeat the rules.
 
 ### Access rules
 
 | Rule | Where it is enforced |
 |---|---|
-| Every `/api/**` and `/actuator/**` call needs authentication, except health, info and the API docs. Unknown paths are denied. | `SecurityConfig` |
+| Every `/api/**` and `/actuator/**` call needs authentication, except health, info and the API docs. Unknown paths are denied. Spring's `/error` page is permitted, so a real 500 is not turned into a 403. | `SecurityConfig` |
 | Only REQUESTERs create IAs. Only APPROVERs decide. | `@PreAuthorize` on the controller |
 | Requesters see only their own IAs. Approvers see all of them (they are the reviewers). | `InvestmentApplicationService` |
 | You may not see an IA → `404`, not `403`, so IDs cannot be probed. | `InvestmentApplicationService` |
@@ -200,6 +204,11 @@ is harder to test and easier to bypass.
 **Required approvals are stored when the IA is created**, not computed on every read. The amount cannot change, so the
 value is stable. It also keeps working if the rule changes later (existing IAs keep the rule they were created under).
 
+**Business codes instead of database ids in the API.** Clients send and receive `"IT"` / `"IT-100"`,
+not `1` / `101`. Codes are readable in requests, logs and events (the outbox event carries them too),
+and they are the same in every environment, while database ids are not. Internally, foreign keys still
+use numeric ids.
+
 **The category is not stored on the IA.** The cost center implies it, so storing both would allow inconsistent data.
 The request still sends `categoryId`, and the server checks that the cost center belongs to it.
 
@@ -208,6 +217,11 @@ matches. The database also has check constraints (positive amount, valid status,
 
 **PostgreSQL in tests (Testcontainers), not H2.** The behaviour that matters here (row locks, `SKIP LOCKED`, Flyway
 SQL) is specific to PostgreSQL. With H2, the concurrency test would prove nothing.
+
+**Unexpected errors stay visible.** The servlet container forwards a failed request to Spring
+Boot's `/error` page, and Spring Security checks that forward too. If `/error` is not permitted, a
+real bug reaches the client as 403 and is hard to diagnose. `/error` is permitted (it never shows stack
+traces or exception messages), and `ErrorHandlingTest` checks this against a real server.
 
 **Errors use Problem Details (RFC 9457).** The API answers every error in one format, including 401 and 403 from the
 security filters. The web UI sends `X-Requested-With`, so the 401 has no `WWW-Authenticate` challenge, which would
@@ -236,10 +250,11 @@ separate API module, no generic "base entity".
 7. **The comment is optional for both approve and reject**, as written in the task (max 1,000 characters).
 8. **Approvers see all IAs. Requesters see only their own.** A user with both roles sees all of them.
 9. **IAs cannot be edited, cancelled or deleted** after they are submitted. That keeps the audit trail intact. It is a likely next feature.
-10. **Categories and cost centers are reference data** loaded by a Flyway migration. In practice they would be synced from an
+10. **Category and cost center codes are stable business keys** (like `IT`, `IT-100`). They do not change once in use.
+11. **Categories and cost centers are reference data** loaded by a Flyway migration. In practice they would be synced from an
     ERP or master-data system.
-11. **One event per final status** (`investment-application.approved` / `.rejected`). No events for intermediate decisions.
-12. **An IA can need more approvals than there are approvers.** The demo has 3 approvers, so an IA above 3,000 cannot
+12. **One event per final status** (`investment-application.approved` / `.rejected`). No events for intermediate decisions.
+13. **An IA can need more approvals than there are approvers.** The demo has 3 approvers, so an IA above 3,000 cannot
     be fully approved in the demo. A real system would warn about this, or route the IA to a higher authority.
 
 ## Known limitations and what I would do next
@@ -268,6 +283,11 @@ separate API module, no generic "base entity".
   Business events are logged with fields (`applicationId`, `approver`, `decision`, `status`), so they can be searched
   without parsing the message text. Local runs keep readable plain-text logs.
 
+## Time handling
+
+All timestamps are `Instant` values, stored as `timestamptz` and written in UTC (`hibernate.jdbc.time_zone: UTC`),
+so they do not depend on the server's time zone. The web UI shows them in the user's local time.
+
 ## AI usage
 
 I used Claude Code (Anthropic) as a pair programmer: to scaffold the project, draft the code, tests and this README, and
@@ -276,4 +296,8 @@ decisions myself (layered packages, outbox instead of publish-after-commit, row 
 only in a profile). The test suite caught problems in the generated code, and I fixed them: optimistic locking alone
 did not prevent concurrent double approval, a metric name clashed with the reserved OpenMetrics `_created` suffix,
 and the `Location` header was wrong behind nginx. I rejected some suggestions to keep the solution small, for example
-MapStruct, Lombok, and a full RabbitMQ setup.
+MapStruct, Lombok, and a full RabbitMQ setup. I also compared this solution with a second, independently
+generated implementation and took over its best ideas: API versioning, business codes instead of ids,
+configurable ports, UTC timestamps, and a fix for the `/error` page being blocked by Spring Security.
+I kept PostgreSQL-only tests instead of its in-memory H2 database, because the locking behaviour under
+test is PostgreSQL-specific.

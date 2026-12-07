@@ -10,12 +10,14 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import java.io.IOException;
 
 /**
- * Answers unauthenticated requests with 401 and a Problem Details body.
+ * Answers unauthenticated requests with 401 and a Problem Details body, so every API error,
+ * including security errors, has the same JSON shape.
  *
  * <p>The {@code WWW-Authenticate: Basic} challenge is left out for requests sent by the web UI
  * (which sets {@code X-Requested-With: XMLHttpRequest}). With the challenge, browsers open their
  * own login dialog over the application's login page. Other clients (curl, Swagger UI) get the
- * standard challenge.
+ * standard challenge. (Spring Security's default Basic entry point skips the challenge for such
+ * requests too; this class exists mainly to add the Problem Details body.)
  */
 public class ProblemDetailsAuthenticationEntryPoint implements AuthenticationEntryPoint {
 

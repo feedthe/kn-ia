@@ -77,6 +77,12 @@ public class InvestmentApplication {
     @Column(name = "finalized_at")
     private Instant finalizedAt;
 
+    /**
+     * Optimistic locking, as a safety net against lost updates to this row. It does NOT protect the
+     * approval flow by itself: adding a {@link Decision} inserts a child row and does not change this
+     * version, so concurrent approvals would all pass. That is why decisions take a row lock
+     * ({@code findByIdForUpdate}); {@code ConcurrentDecisionTest} fails without it.
+     */
     @Version
     private long version;
 

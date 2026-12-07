@@ -70,6 +70,8 @@ public class InvestmentApplicationService {
 
     @Transactional
     public ApplicationDetailResponse create(CreateApplicationRequest request, CurrentUser user) {
+        // Rules that need configuration or the database are checked here; the shape of the input
+        // was already checked by Bean Validation on the request record.
         if (!properties.supportedCurrencies().contains(request.currency())) {
             throw new InvalidRequestException("currency", "Currency " + request.currency() + " is not supported");
         }
@@ -108,6 +110,8 @@ public class InvestmentApplicationService {
 
     public PageResponse<ApplicationSummaryResponse> list(@Nullable ApplicationStatus status, int page, int size,
                                                          CurrentUser user) {
+        // Optional filters are combined as Specifications: one query method instead of one
+        // derived method per combination (all, by status, by requester, by both).
         Specification<InvestmentApplication> filter = any();
         if (status != null) {
             filter = filter.and(hasStatus(status));

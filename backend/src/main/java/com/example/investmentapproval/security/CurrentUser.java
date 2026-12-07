@@ -9,6 +9,10 @@ import java.util.stream.Collectors;
 /**
  * The authenticated user, as the service layer sees it. The service does not depend on Spring
  * Security types, which also makes it easy to call from tests.
+ *
+ * <p>Controllers build it from the {@code Authentication} parameter instead of reading
+ * {@code SecurityContextHolder} in the service: the dependency is explicit in the method signature,
+ * and tests can pass any user without setting up a security context.
  */
 public record CurrentUser(String username, Set<String> roles) {
 
