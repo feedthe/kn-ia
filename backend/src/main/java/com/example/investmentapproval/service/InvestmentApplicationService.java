@@ -1,0 +1,157 @@
+package com.example.investmentapproval.service;
+
+import com.example.investmentapproval.config.AppProperties;
+import com.example.investmentapproval.domain.ApplicationStatus;
+import com.example.investmentapproval.domain.CostCenter;
+import com.example.investmentapproval.domain.InvestmentApplication;
+import com.example.investmentapproval.dto.ApplicationDetailResponse;
+import com.example.investmentapproval.dto.ApplicationMapper;
+import com.example.investmentapproval.dto.ApplicationSummaryResponse;
+import com.example.investmentapproval.dto.CreateApplicationRequest;
+import com.example.investmentapproval.dto.DecisionRequest;
+import com.example.investmentapproval.dto.PageResponse;
+import com.example.investmentapproval.exception.ApplicationNotFoundException;
+import com.example.investmentapproval.exception.InvalidRequestException;
+import com.example.investmentapproval.messaging.OutboxWriter;
+import com.example.investmentapproval.repository.CostCenterRepository;
+import com.example.investmentapproval.repository.InvestmentApplicationRepository;
+import com.example.investmentapproval.security.CurrentUser;
+import io.micrometer.core.instrument.MeterRegistry;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+
+import static com.example.investmentapproval.repository.InvestmentApplicationSpecifications.any;
+import static com.example.investmentapproval.repository.InvestmentApplicationSpecifications.hasStatus;
+import static com.example.investmentapproval.repository.InvestmentApplicationSpecifications.requestedBy;
+
+/**
+ * Use cases for Investment Applications. This class handles transactions, visibility rules,
+ * reference-data checks and side effects (outbox, metrics, logs). The approval rules themselves
+ * are in {@link InvestmentApplication}.
+ *
+ * <p>Visibility: approvers see every IA. Everyone else sees only the IAs they requested. An IA
+ * the user may not see is reported as "not found", so its existence is not revealed.
+ */
+@Service
+@Transactional(readOnly = true)
+public class InvestmentApplicationService {
+
+    private static final Logger log = LoggerFactory.getLogger(InvestmentApplicationService.class);
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+
+    private final InvestmentApplicationRepository applications;
+    private final CostCenterRepository costCenters;
+    private final OutboxWriter outbox;
+    private final AppProperties properties;
+    private final MeterRegistry meterRegistry;
+    private final Clock clock;
+
+    public InvestmentApplicationService(InvestmentApplicationRepository applications,
+                                        CostCenterRepository costCenters,
+                                        OutboxWriter outbox,
+                                        AppProperties properties,
+                                        MeterRegistry meterRegistry,
+                                        Clock clock) {
+        this.applications = applications;
+        this.costCenters = costCenters;
+        this.outbox = outbox;
+        this.properties = properties;
+        this.meterRegistry = meterRegistry;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public ApplicationDetailResponse create(CreateApplicationRequest request, CurrentUser user) {
+        if (!properties.supportedCurrencies().contains(request.currency())) {
+            throw new InvalidRequestException("currency", "Currency " + request.currency() + " is not supported");
+        }
+        CostCenter costCenter = costCenters.findById(request.costCenterId())
+                .orElseThrow(() -> new InvalidRequestException("costCenterId", "Unknown cost center"));
+        if (!costCenter.belongsTo(request.categoryId())) {
+            throw new InvalidRequestException("costCenterId",
+                    "Cost center " + costCenter.getCode() + " does not belong to the selected category");
+        }
+
+        InvestmentApplication application = applications.save(new InvestmentApplication(
+                request.title().strip(),
+                request.description().strip(),
+                request.amount(),
+                request.currency(),
+                costCenter,
+                user.username(),
+                clock.instant()));
+
+        meterRegistry.counter("investment_applications.created").increment();
+        log.atInfo()
+                .addKeyValue("applicationId", application.getId())
+                .addKeyValue("requester", user.username())
+                .addKeyValue("requiredApprovals", application.getRequiredApprovals())
+                .log("Investment application created");
+        return ApplicationMapper.toDetail(application, user);
+    }
+
+    public ApplicationDetailResponse get(long id, CurrentUser user) {
+        InvestmentApplication application = applications.findById(id)
+                .filter(found -> isVisibleTo(found, user))
+                .orElseThrow(() -> new ApplicationNotFoundException(id));
+        return ApplicationMapper.toDetail(application, user);
+    }
+
+    public PageResponse<ApplicationSummaryResponse> list(@Nullable ApplicationStatus status, int page, int size,
+                                                         CurrentUser user) {
+        Specification<InvestmentApplication> filter = any();
+        if (status != null) {
+            filter = filter.and(hasStatus(status));
+        }
+        if (!user.isApprover()) {
+            filter = filter.and(requestedBy(user.username()));
+        }
+        var result = applications.findAll(filter, PageRequest.of(page, size, NEWEST_FIRST))
+                .map(application -> ApplicationMapper.toSummary(application, user));
+        return PageResponse.from(result);
+    }
+
+    /**
+     * Records an approval or rejection. The IA row is locked for the rest of the transaction, so
+     * concurrent decisions on the same IA run one after the other and see each other's results.
+     */
+    @Transactional
+    public ApplicationDetailResponse decide(long id, DecisionRequest request, CurrentUser user) {
+        InvestmentApplication application = applications.findByIdForUpdate(id)
+                .filter(found -> isVisibleTo(found, user))
+                .orElseThrow(() -> new ApplicationNotFoundException(id));
+
+        application.recordDecision(user.username(), request.decision(), normalize(request.comment()), clock.instant());
+
+        meterRegistry.counter("investment_applications.decisions", "decision", request.decision().name()).increment();
+        log.atInfo()
+                .addKeyValue("applicationId", id)
+                .addKeyValue("approver", user.username())
+                .addKeyValue("decision", request.decision())
+                .addKeyValue("status", application.getStatus())
+                .log("Decision recorded");
+
+        if (application.getStatus().isFinal()) {
+            outbox.applicationFinalized(application);
+            meterRegistry.counter("investment_applications.finalized", "status", application.getStatus().name())
+                    .increment();
+        }
+        return ApplicationMapper.toDetail(application, user);
+    }
+
+    private static boolean isVisibleTo(InvestmentApplication application, CurrentUser user) {
+        return user.isApprover() || application.isRequestedBy(user.username());
+    }
+
+    private static @Nullable String normalize(@Nullable String comment) {
+        return comment == null || comment.isBlank() ? null : comment.strip();
+    }
+}

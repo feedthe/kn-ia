@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: investment-approval
+  datasource:
+    # Defaults match docker-compose.yml for local development. Override them with env vars anywhere else.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/investments}
+    username: ${DB_USERNAME:investments}
+    password: ${DB_PASSWORD:investments}
+  jpa:
+    open-in-view: false            # no lazy loading in the web layer; services return DTOs
+    hibernate:
+      ddl-auto: validate           # Flyway owns the schema. Hibernate only checks the mapping matches it.
+    properties:
+      hibernate:
+        default_batch_fetch_size: 50   # load lazy associations in batches (avoids N+1 on list pages)
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      probes:
+        enabled: true              # /actuator/health/liveness and /readiness for orchestrators
+      show-details: when-authorized
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+
+app:
+  supported-currencies: [EUR, USD, GBP, CHF, SEK]
+  outbox:
+    poll-interval: PT2S
+    batch-size: 50

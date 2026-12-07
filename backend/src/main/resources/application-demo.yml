@@ -1,0 +1,23 @@
+# Demo users for local runs and docker compose. Activate with SPRING_PROFILES_ACTIVE=demo.
+# Every password is "password" (bcrypt-hashed). Never enable this profile in a real environment.
+app:
+  security:
+    users:
+      - username: alice
+        password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
+        roles: [REQUESTER]
+      - username: bob
+        password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
+        roles: [REQUESTER]
+      - username: carol
+        password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
+        roles: [APPROVER]
+      - username: dave
+        password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
+        roles: [APPROVER]
+      - username: erin
+        password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
+        roles: [APPROVER]
+      - username: frank
+        password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
+        roles: [REQUESTER, APPROVER]
