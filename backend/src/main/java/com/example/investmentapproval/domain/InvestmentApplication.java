@@ -19,6 +19,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -90,7 +91,7 @@ public class InvestmentApplication {
                                  CostCenter costCenter, String requester, Instant createdAt) {
         this.title = title;
         this.description = description;
-        this.amount = amount;
+        this.amount = amount.setScale(2, RoundingMode.UNNECESSARY); // validated to have at most 2 decimals
         this.currency = currency;
         this.costCenter = costCenter;
         this.requester = requester;

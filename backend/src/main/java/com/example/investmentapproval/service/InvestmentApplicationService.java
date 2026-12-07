@@ -89,7 +89,7 @@ public class InvestmentApplicationService {
                 user.username(),
                 clock.instant()));
 
-        meterRegistry.counter("investment_applications.created").increment();
+        meterRegistry.counter("investment_applications.submitted").increment();
         log.atInfo()
                 .addKeyValue("applicationId", application.getId())
                 .addKeyValue("requester", user.username())
