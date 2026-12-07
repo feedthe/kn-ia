@@ -1,0 +1,12 @@
+# Test users. {noop} keeps tests fast (bcrypt is deliberately slow). Use it only in tests.
+app:
+  scheduling:
+    enabled: false   # tests run the outbox relay by hand, so they are deterministic
+  security:
+    users:
+      - { username: alice, password: "{noop}secret", roles: [REQUESTER] }
+      - { username: bob,   password: "{noop}secret", roles: [REQUESTER] }
+      - { username: carol, password: "{noop}secret", roles: [APPROVER] }
+      - { username: dave,  password: "{noop}secret", roles: [APPROVER] }
+      - { username: erin,  password: "{noop}secret", roles: [APPROVER] }
+      - { username: frank, password: "{noop}secret", roles: [REQUESTER, APPROVER] }
