@@ -1,0 +1,50 @@
+name: investment-approval
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: investments
+      POSTGRES_USER: investments
+      POSTGRES_PASSWORD: investments   # local development only
+    ports:
+      - "5432:5432"                    # exposed so the backend can also run from the IDE
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U investments -d investments"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/investments
+      DB_USERNAME: investments
+      DB_PASSWORD: investments
+      SPRING_PROFILES_ACTIVE: demo                 # demo users, see application-demo.yml
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs       # JSON logs (Elastic Common Schema)
+      SERVER_FORWARD_HEADERS_STRATEGY: framework   # build correct Location URLs behind nginx
+    ports:
+      - "8080:8080"                                # API + Swagger UI
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
