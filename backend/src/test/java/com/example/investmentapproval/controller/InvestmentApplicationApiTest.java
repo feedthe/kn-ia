@@ -44,7 +44,7 @@ class InvestmentApplicationApiTest extends IntegrationTest {
         void requesterCreatesApplicationAndRequiredApprovalsComeFromAmount() throws Exception {
             create("alice", validBody("2500.00"))
                     .andExpect(status().isCreated())
-                    .andExpect(header().string("Location", endsWith("/api/applications/1")))
+                    .andExpect(header().string("Location", endsWith("/api/v1/applications/1")))
                     .andExpect(jsonPath("$.id").value(1))
                     .andExpect(jsonPath("$.status").value("PENDING"))
                     .andExpect(jsonPath("$.requiredApprovals").value(3))
@@ -109,27 +109,27 @@ class InvestmentApplicationApiTest extends IntegrationTest {
 
         @Test
         void requestsWithoutCredentialsAreRejected() throws Exception {
-            mvc.perform(get("/api/applications"))
+            mvc.perform(get("/api/v1/applications"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(header().exists("WWW-Authenticate"));
         }
 
         @Test
         void webUiRequestsGetNoBrowserLoginChallenge() throws Exception {
-            mvc.perform(get("/api/applications").header("X-Requested-With", "XMLHttpRequest"))
+            mvc.perform(get("/api/v1/applications").header("X-Requested-With", "XMLHttpRequest"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(header().doesNotExist("WWW-Authenticate"));
         }
 
         @Test
         void wrongPasswordIsRejected() throws Exception {
-            mvc.perform(get("/api/me").with(httpBasic("alice", "wrong")))
+            mvc.perform(get("/api/v1/me").with(httpBasic("alice", "wrong")))
                     .andExpect(status().isUnauthorized());
         }
 
         @Test
         void currentUserEndpointReturnsRoles() throws Exception {
-            mvc.perform(get("/api/me").with(httpBasic("frank", "secret")))
+            mvc.perform(get("/api/v1/me").with(httpBasic("frank", "secret")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.username").value("frank"))
                     .andExpect(jsonPath("$.roles[0]").value("APPROVER"))
@@ -226,7 +226,7 @@ class InvestmentApplicationApiTest extends IntegrationTest {
         void decisionMustBeApproveOrReject() throws Exception {
             long id = createdId("alice", "500");
 
-            mvc.perform(post("/api/applications/{id}/decisions", id).with(httpBasic("carol", "secret"))
+            mvc.perform(post("/api/v1/applications/{id}/decisions", id).with(httpBasic("carol", "secret"))
                             .contentType(MediaType.APPLICATION_JSON).content("{\"decision\":\"MAYBE\"}"))
                     .andExpect(status().isBadRequest());
         }
@@ -306,7 +306,7 @@ class InvestmentApplicationApiTest extends IntegrationTest {
 
         @Test
         void catalogListsCategoriesWithCostCentersAndCurrencies() throws Exception {
-            mvc.perform(get("/api/catalog").with(httpBasic("alice", "secret")))
+            mvc.perform(get("/api/v1/catalog").with(httpBasic("alice", "secret")))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.categories", hasSize(4)))
                     .andExpect(jsonPath("$.categories[?(@.id == 1)].costCenters[*].code")
@@ -325,7 +325,7 @@ class InvestmentApplicationApiTest extends IntegrationTest {
     }
 
     private ResultActions create(String user, String body) throws Exception {
-        return mvc.perform(post("/api/applications").with(httpBasic(user, "secret"))
+        return mvc.perform(post("/api/v1/applications").with(httpBasic(user, "secret"))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
@@ -340,15 +340,15 @@ class InvestmentApplicationApiTest extends IntegrationTest {
         String body = comment == null
                 ? "{\"decision\":\"%s\"}".formatted(decision)
                 : "{\"decision\":\"%s\",\"comment\":\"%s\"}".formatted(decision, comment);
-        return mvc.perform(post("/api/applications/{id}/decisions", id).with(httpBasic(user, "secret"))
+        return mvc.perform(post("/api/v1/applications/{id}/decisions", id).with(httpBasic(user, "secret"))
                 .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions getAs(long id, String user) throws Exception {
-        return mvc.perform(get("/api/applications/{id}", id).with(httpBasic(user, "secret")));
+        return mvc.perform(get("/api/v1/applications/{id}", id).with(httpBasic(user, "secret")));
     }
 
     private ResultActions list(String user, String query) throws Exception {
-        return mvc.perform(get("/api/applications?" + query).with(httpBasic(user, "secret")));
+        return mvc.perform(get("/api/v1/applications?" + query).with(httpBasic(user, "secret")));
     }
 }

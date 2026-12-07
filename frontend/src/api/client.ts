@@ -47,7 +47,7 @@ async function request<T>(path: string, init: RequestInit = {}, token = authToke
   if (init.body) headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Basic ${token}`);
 
-  const response = await fetch(`/api${path}`, { ...init, headers });
+  const response = await fetch(`/api/v1${path}`, { ...init, headers });
 
   if (!response.ok) {
     const problem = await response.json().catch(() => ({}));
