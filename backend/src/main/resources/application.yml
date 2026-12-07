@@ -32,6 +32,9 @@ management:
       probes:
         enabled: true              # /actuator/health/liveness and /readiness for orchestrators
       show-details: when-authorized
+      group:
+        readiness:
+          include: readinessState,db   # not ready to take traffic while the database is unreachable
   info:
     env:
       enabled: true
