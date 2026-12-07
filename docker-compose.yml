@@ -1,3 +1,5 @@
+# Run everything: docker compose up --build
+# Host ports can be changed if they are taken, e.g.: FRONTEND_PORT=3001 BACKEND_PORT=18080 docker compose up --build
 name: investment-approval
 
 services:
@@ -8,7 +10,7 @@ services:
       POSTGRES_USER: investments
       POSTGRES_PASSWORD: investments   # local development only
     ports:
-      - "5432:5432"                    # exposed so the backend can also run from the IDE
+      - "${DB_PORT:-5432}:5432"        # exposed so the backend can also run from the IDE
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -27,7 +29,7 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs       # JSON logs (Elastic Common Schema)
       SERVER_FORWARD_HEADERS_STRATEGY: framework   # build correct Location URLs behind nginx
     ports:
-      - "8080:8080"                                # API + Swagger UI
+      - "${BACKEND_PORT:-8080}:8080"               # API + Swagger UI
     depends_on:
       db:
         condition: service_healthy
@@ -41,7 +43,7 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "3000:8080"
+      - "${FRONTEND_PORT:-3000}:8080"
     depends_on:
       backend:
         condition: service_healthy

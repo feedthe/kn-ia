@@ -13,6 +13,8 @@ spring:
     properties:
       hibernate:
         default_batch_fetch_size: 50   # load lazy associations in batches (avoids N+1 on list pages)
+        jdbc:
+          time_zone: UTC               # store and read timestamps in UTC, whatever the server's time zone
   flyway:
     locations: classpath:db/migration
   mvc:
