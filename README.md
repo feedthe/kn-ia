@@ -44,20 +44,6 @@ If a port is already taken, change the host ports: `FRONTEND\_PORT=3001 BACKEND\
 
 A quick tour: log in as `alice` and create an IA of 1,500 (it needs 2 approvals). Then log in as `carol` and approve it (still pending, 1/2). Then log in as `dave` and approve it: it becomes approved, and `docker compose logs backend` shows the `investment-application.approved` event.
 
-### Try the API with curl
-
-```bash
-curl -u alice:password -H 'Content-Type: application/json' \\
-  -d '{"title":"Laptops","description":"Refresh","amount":1500,"currency":"EUR","categoryCode":"IT","costCenterCode":"IT-100"}' \\
-  http://localhost:8080/api/v1/applications
-
-curl -u carol:password -H 'Content-Type: application/json' \\
-  -d '{"decision":"APPROVE","comment":"Within budget"}' \\
-  http://localhost:8080/api/v1/applications/1/decisions
-
-curl -u carol:password 'http://localhost:8080/api/v1/applications?status=PENDING\&page=0\&size=20'
-```
-
 \---
 
 ## Development setup
