@@ -25,6 +25,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 
@@ -92,12 +94,14 @@ public class InvestmentApplicationService {
                 user.username(),
                 clock.instant()));
 
-        meterRegistry.counter("investment_applications.submitted").increment();
-        log.atInfo()
-                .addKeyValue("applicationId", application.getId())
-                .addKeyValue("requester", user.username())
-                .addKeyValue("requiredApprovals", application.getRequiredApprovals())
-                .log("Investment application created");
+        afterCommit(() -> {
+            meterRegistry.counter("investment_applications.submitted").increment();
+            log.atInfo()
+                    .addKeyValue("applicationId", application.getId())
+                    .addKeyValue("requester", user.username())
+                    .addKeyValue("requiredApprovals", application.getRequiredApprovals())
+                    .log("Investment application created");
+        });
         return ApplicationMapper.toDetail(application, user);
     }
 
@@ -130,26 +134,43 @@ public class InvestmentApplicationService {
      */
     @Transactional
     public ApplicationDetailResponse decide(long id, DecisionRequest request, CurrentUser user) {
+        // No visibility check here: only approvers reach this method, and approvers see every IA.
         InvestmentApplication application = applications.findByIdForUpdate(id)
-                .filter(found -> isVisibleTo(found, user))
                 .orElseThrow(() -> new ApplicationNotFoundException(id));
 
         application.recordDecision(user.username(), request.decision(), normalize(request.comment()), clock.instant());
 
-        meterRegistry.counter("investment_applications.decisions", "decision", request.decision().name()).increment();
-        log.atInfo()
-                .addKeyValue("applicationId", id)
-                .addKeyValue("approver", user.username())
-                .addKeyValue("decision", request.decision())
-                .addKeyValue("status", application.getStatus())
-                .log("Decision recorded");
-
-        if (application.getStatus().isFinal()) {
+        ApplicationStatus status = application.getStatus();
+        if (status.isFinal()) {
             outbox.applicationFinalized(application);
-            meterRegistry.counter("investment_applications.finalized", "status", application.getStatus().name())
-                    .increment();
         }
+
+        afterCommit(() -> {
+            meterRegistry.counter("investment_applications.decisions", "decision", request.decision().name()).increment();
+            if (status.isFinal()) {
+                meterRegistry.counter("investment_applications.finalized", "status", status.name()).increment();
+            }
+            log.atInfo()
+                    .addKeyValue("applicationId", id)
+                    .addKeyValue("approver", user.username())
+                    .addKeyValue("decision", request.decision())
+                    .addKeyValue("status", status)
+                    .log("Decision recorded");
+        });
         return ApplicationMapper.toDetail(application, user);
+    }
+
+    /**
+     * Runs metrics and logs only after the transaction has committed, so they never report a
+     * change that was rolled back.
+     */
+    private static void afterCommit(Runnable action) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                action.run();
+            }
+        });
     }
 
     private static boolean isVisibleTo(InvestmentApplication application, CurrentUser user) {

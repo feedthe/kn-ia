@@ -19,7 +19,11 @@ import java.util.List;
  *
  * <p>Delivery is at-least-once. If the process dies after publishing but before the commit, the
  * event is sent again, so consumers deduplicate by event id. If publishing fails, the relay stops
- * at that event (to keep the order) and tries again on the next poll.
+ * and tries the same events again on the next poll.
+ *
+ * <p>Known limits, accepted for this scope: ordering holds for one instance only (with several
+ * instances, {@code SKIP LOCKED} lets a newer event overtake an older one), and an event that can
+ * never be published blocks the queue, because there is no attempt counter or dead-letter handling.
  */
 @Component
 public class OutboxRelay {

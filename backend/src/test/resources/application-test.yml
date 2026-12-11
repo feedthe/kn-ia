@@ -10,3 +10,4 @@ app:
       - { username: dave,  password: "{noop}secret", roles: [APPROVER] }
       - { username: erin,  password: "{noop}secret", roles: [APPROVER] }
       - { username: frank, password: "{noop}secret", roles: [REQUESTER, APPROVER] }
+      - { username: olivia, password: "{noop}secret", roles: [OPS] }

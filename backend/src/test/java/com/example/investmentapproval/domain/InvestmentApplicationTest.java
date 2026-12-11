@@ -1,7 +1,5 @@
 package com.example.investmentapproval.domain;
 
-import com.example.investmentapproval.exception.DecisionConflictException;
-import com.example.investmentapproval.exception.SelfDecisionException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

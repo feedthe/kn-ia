@@ -18,7 +18,8 @@ public record CreateApplicationRequest(
         @NotBlank @Size(max = 4000) String description,
         @NotNull
         @DecimalMin(value = "0.01", message = "must be at least 0.01")
-        @Digits(integer = 13, fraction = 2, message = "must have at most 13 integer digits and 2 decimals")
+        // 12 integer digits keeps ceil(amount / 1000) inside an int (see ApprovalPolicy).
+        @Digits(integer = 12, fraction = 2, message = "must have at most 12 integer digits and 2 decimals")
         BigDecimal amount,
         @NotNull @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter ISO 4217 code") String currency,
         @NotBlank @Size(max = 20) String categoryCode,

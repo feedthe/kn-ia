@@ -1,4 +1,4 @@
-package com.example.investmentapproval.exception;
+package com.example.investmentapproval.domain;
 
 /** Segregation of duties: a requester may not approve or reject their own IA, even if they hold the approver role. */
 public class SelfDecisionException extends RuntimeException {

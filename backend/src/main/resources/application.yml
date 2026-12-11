@@ -34,6 +34,7 @@ management:
       probes:
         enabled: true              # /actuator/health/liveness and /readiness for orchestrators
       show-details: when-authorized
+      roles: OPS                 # only operators see component details; everyone else gets UP/DOWN
       group:
         readiness:
           include: readinessState,db   # not ready to take traffic while the database is unreachable
@@ -44,6 +45,13 @@ management:
 info:
   app:
     name: ${spring.application.name}
+
+# API docs are off unless a profile turns them on (the demo profile does). Safe default for real environments.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
 
 app:
   supported-currencies: [EUR, USD, GBP, CHF, SEK]

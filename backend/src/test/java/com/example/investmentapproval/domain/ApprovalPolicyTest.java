@@ -23,6 +23,7 @@ class ApprovalPolicyTest {
             "2000.01,  3",
             "3000,     3",
             "10500,    11",
+            "999999999999.99, 1000000000",   // the largest amount the API accepts still fits an int
     })
     void oneApproverForEveryStartedThousand(BigDecimal amount, int expectedApprovals) {
         assertThat(ApprovalPolicy.requiredApprovals(amount)).isEqualTo(expectedApprovals);

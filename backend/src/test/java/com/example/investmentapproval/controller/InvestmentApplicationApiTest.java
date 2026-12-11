@@ -100,6 +100,21 @@ class InvestmentApplicationApiTest extends IntegrationTest {
         }
 
         @Test
+        void amountAboveTheSupportedMaximumIsRejectedNotAServerError() throws Exception {
+            // 13 integer digits: ceil(amount / 1000) would no longer fit an int.
+            create("alice", validBody("1000000000000"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors.amount").value(notNullValue()));
+        }
+
+        @Test
+        void largestSupportedAmountIsAccepted() throws Exception {
+            create("alice", validBody("999999999999.99"))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.requiredApprovals").value(1_000_000_000));
+        }
+
+        @Test
         void unsupportedCurrencyIsRejected() throws Exception {
             String body = validBody("100").replace("\"EUR\"", "\"JPY\"");
 
@@ -149,6 +164,16 @@ class InvestmentApplicationApiTest extends IntegrationTest {
         @Test
         void healthIsPublic() throws Exception {
             mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+        }
+
+        @Test
+        void metricsAreForOperatorsOnly() throws Exception {
+            mvc.perform(get("/actuator/metrics").with(httpBasic("alice", "secret")))
+                    .andExpect(status().isForbidden());
+            mvc.perform(get("/actuator/metrics").with(httpBasic("carol", "secret")))
+                    .andExpect(status().isForbidden());
+            mvc.perform(get("/actuator/metrics").with(httpBasic("olivia", "secret")))
+                    .andExpect(status().isOk());
         }
     }
 

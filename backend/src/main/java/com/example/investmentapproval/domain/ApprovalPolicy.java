@@ -18,7 +18,8 @@ public final class ApprovalPolicy {
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("Amount must be positive");
         }
-        // intValueExact fails loudly instead of overflowing silently.
+        // Request validation caps the amount so the result always fits an int. If a caller skips
+        // that validation, intValueExact fails loudly instead of overflowing silently.
         return amount.divide(APPROVAL_STEP, 0, RoundingMode.CEILING).intValueExact();
     }
 }

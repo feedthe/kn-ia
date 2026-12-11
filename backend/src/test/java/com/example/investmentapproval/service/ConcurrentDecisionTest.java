@@ -4,7 +4,7 @@ import com.example.investmentapproval.domain.ApplicationStatus;
 import com.example.investmentapproval.domain.DecisionType;
 import com.example.investmentapproval.dto.CreateApplicationRequest;
 import com.example.investmentapproval.dto.DecisionRequest;
-import com.example.investmentapproval.exception.DecisionConflictException;
+import com.example.investmentapproval.domain.DecisionConflictException;
 import com.example.investmentapproval.security.CurrentUser;
 import com.example.investmentapproval.security.Roles;
 import com.example.investmentapproval.support.IntegrationTest;

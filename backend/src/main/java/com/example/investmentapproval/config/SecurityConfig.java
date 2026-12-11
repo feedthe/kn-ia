@@ -2,6 +2,7 @@ package com.example.investmentapproval.config;
 
 import com.example.investmentapproval.security.ProblemDetailsAccessDeniedHandler;
 import com.example.investmentapproval.security.ProblemDetailsAuthenticationEntryPoint;
+import com.example.investmentapproval.security.Roles;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -41,12 +42,15 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
+                        // The API docs are off by default; the demo profile turns them on (springdoc.*.enabled).
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // The container forwards failed requests to /error, and Spring Security checks
                         // that forward too. Without this rule a real 500 would reach the client as 403.
                         // Safe to permit: /error never shows stack traces or exception messages.
                         .requestMatchers("/error").permitAll()
-                        .requestMatchers("/api/**", "/actuator/**").authenticated()
+                        // Metrics are operational data, not something every business user should read.
+                        .requestMatchers("/actuator/**").hasRole(Roles.OPS)
+                        .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .httpBasic(basic -> basic.authenticationEntryPoint(entryPoint))
                 .exceptionHandling(ex -> ex

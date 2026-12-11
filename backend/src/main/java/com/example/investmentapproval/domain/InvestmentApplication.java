@@ -1,7 +1,5 @@
 package com.example.investmentapproval.domain;
 
-import com.example.investmentapproval.exception.DecisionConflictException;
-import com.example.investmentapproval.exception.SelfDecisionException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,7 +14,6 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -76,15 +73,6 @@ public class InvestmentApplication {
 
     @Column(name = "finalized_at")
     private Instant finalizedAt;
-
-    /**
-     * Optimistic locking, as a safety net against lost updates to this row. It does NOT protect the
-     * approval flow by itself: adding a {@link Decision} inserts a child row and does not change this
-     * version, so concurrent approvals would all pass. That is why decisions take a row lock
-     * ({@code findByIdForUpdate}); {@code ConcurrentDecisionTest} fails without it.
-     */
-    @Version
-    private long version;
 
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("decidedAt ASC, id ASC")

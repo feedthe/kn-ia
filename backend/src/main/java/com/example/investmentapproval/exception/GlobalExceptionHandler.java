@@ -1,14 +1,13 @@
 package com.example.investmentapproval.exception;
 
+import com.example.investmentapproval.domain.DecisionConflictException;
+import com.example.investmentapproval.domain.SelfDecisionException;
 import org.jspecify.annotations.Nullable;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,8 +26,6 @@ import java.util.Map;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ApplicationNotFoundException.class)
     ProblemDetail handleNotFound(ApplicationNotFoundException ex) {
@@ -50,14 +47,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(SelfDecisionException.class)
     ProblemDetail handleSelfDecision(SelfDecisionException ex) {
         return problem(HttpStatus.FORBIDDEN, "Forbidden", ex.getMessage());
-    }
-
-    /** Safety net for concurrent updates that slip past the row lock (e.g. future code paths). */
-    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
-    ProblemDetail handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
-        log.warn("Concurrent modification detected", ex);
-        return problem(HttpStatus.CONFLICT, "Concurrent modification",
-                "The application was modified by someone else. Reload and try again.");
     }
 
     /** Bean Validation errors: return every field error so a client can show them next to the inputs. */

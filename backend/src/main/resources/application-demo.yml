@@ -1,5 +1,11 @@
 # Demo users for local runs and docker compose. Activate with SPRING_PROFILES_ACTIVE=demo.
 # Every password is "password" (bcrypt-hashed). Never enable this profile in a real environment.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+
 app:
   security:
     users:
@@ -21,3 +27,6 @@ app:
       - username: frank
         password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
         roles: [REQUESTER, APPROVER]
+      - username: olivia         # operator: may read /actuator/metrics and /actuator/prometheus
+        password: "{bcrypt}$2a$10$ldbXFxMSP4/6KwEMFQFzx.R0H63dHs1FIAERHnW5iMrM0zJBefdMO"
+        roles: [OPS]
