@@ -198,18 +198,6 @@ event overtake an older one), and an event that can never be published blocks th
 attempt counter with a dead-letter state, and a partition key if consumers need strict order.
 * **Frontend:** end-to-end tests (Playwright) for the whole flow, nicer confirmation dialogs, i18n.
 
-## Observability
-
-* **Health:** `/actuator/health` (public), plus `liveness` and `readiness` probes for Kubernetes. Readiness includes the
-database. docker compose uses it so the UI starts only once the API is ready.
-* **Metrics** (`/actuator/prometheus`, requires the `OPS` role; demo user `olivia`): `investment\_applications\_submitted\_total`,
-`investment\_applications\_decisions\_total{decision}`, `investment\_applications\_finalized\_total{status}`,
-`outbox\_events\_published\_total`, `outbox\_events\_failed\_total`, plus the standard JVM, HTTP and DB pool metrics. The
-business counters are incremented after the commit. The outbox failure counter is the one to alert on.
-* **Structured logs:** in compose the logs are JSON in Elastic Common Schema (`LOGGING\_STRUCTURED\_FORMAT\_CONSOLE=ecs`).
-Business events are logged with fields (`applicationId`, `approver`, `decision`, `status`), so they can be searched
-without parsing the message text. Local runs keep readable plain-text logs.
-
 ## AI usage
 
 I used Claude Code (Sonnet 5.5) as a pair programmer: to scaffold the project, draft and iterate the code, tests and partially this README, and
