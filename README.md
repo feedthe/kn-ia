@@ -212,8 +212,8 @@ without parsing the message text. Local runs keep readable plain-text logs.
 
 ## AI usage
 
-I used Claude Code (Anthropic) as a pair programmer: to scaffold the project, draft and iterate the code, tests and partially this README, and
+I used Claude Code (Sonnet 5.5) as a pair programmer: to scaffold the project, draft and iterate the code, tests and partially this README, and
 to run the build, the tests and a smoke test of the running containers. I reviewed every source file and made the design
 decisions myself (layered packages, outbox instead of a broker, row lock, visibility rules, demo users,  API versioning). The test suite caught problems in the generated code, and I fixed them.
-I rejected some suggestions to keep the solution small, for example a full RabbitMQ/Kafka setup. I kept PostgreSQL-only tests instead of its in-memory H2 database, because the locking behaviour under test is PostgreSQL-specific.
+I rejected some suggestions to keep the solution small, for example a full RabbitMQ/Kafka setup or the in-memory H2 database.
 
